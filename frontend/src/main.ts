@@ -1,11 +1,10 @@
-import './assets/main.css'
+import { createApp } from 'vue';
+import App from './App.vue';
+import router from './router';
+import { provideApolloClient } from '@vue/apollo-composable';
+import { apolloClient } from './apollo';
+import './index.css';
 
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
+provideApolloClient(apolloClient);
 
-const app = createApp(App)
-
-app.use(router)
-
-app.mount('#app')
+createApp(App).use(router).mount('#app');

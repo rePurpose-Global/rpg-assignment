@@ -1,9 +1,13 @@
+import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+const cookieParser = require('cookie-parser'); // require returns a callable
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3200);
-  console.log(`Graphql Endpoint: http://localhost:${process.env.PORT ?? 3200}/graphql`);
+  app.enableCors();
+  app.use(cookieParser());
+  await app.listen(3000);
+  console.log('Server running on http://localhost:3000/graphql');
 }
 bootstrap();

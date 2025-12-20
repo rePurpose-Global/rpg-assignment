@@ -23,3 +23,17 @@ The application should have the following features:
 
 ### Submission Requirements
 - **Video demonstration**: Please submit a video demonstrating the app working. The video should show all the required features in action (user authentication, blog creation, and real-time notifications).
+
+# RPG Assignment
+
+Run backend:
+cd backend
+npm install --legacy-peer-deps
+npx @nestjs/cli@9 start --watch
+# server: http://localhost:3000/graphql
+
+Run frontend:
+cd frontend
+npm install
+npm run dev
+# frontend: http://localhost:5173
