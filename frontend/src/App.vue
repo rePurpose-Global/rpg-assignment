@@ -1,85 +1,168 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+
+const navItems = [
+  {
+    to: '/login',
+    label: 'Log In',
+    caption: 'Sign in flow and session handling live here.',
+  },
+  {
+    to: '/register',
+    label: 'Register',
+    caption: 'Account creation and validation start here.',
+  },
+  {
+    to: '/posts',
+    label: 'Posts',
+    caption: 'Protected workspace for composing and reading posts.',
+  },
+]
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <div class="app-shell">
+    <aside class="app-shell__rail">
+      <div class="brand-panel">
+        <p class="brand-panel__eyebrow">RPG Assignment</p>
+        <h1>Realtime publishing for a small team.</h1>
+        <p class="brand-panel__copy">
+          The starter template is gone. This shell now reflects the actual product surface so the
+          next slices can focus on behavior, data flow, and polish instead of layout churn.
+        </p>
+      </div>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+      <nav class="nav-stack" aria-label="Primary">
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-stack__item"
+        >
+          <strong>{{ item.label }}</strong>
+          <span>{{ item.caption }}</span>
+        </RouterLink>
       </nav>
-    </div>
-  </header>
 
-  <RouterView />
+      <section class="checkpoint">
+        <p class="checkpoint__label">Foundation</p>
+        <h2>Application shell is in place</h2>
+        <p>
+          Local dev now targets <code>127.0.0.1:5173</code>, and the frontend routes align to the
+          assignment: login, registration, and the posts workspace.
+        </p>
+      </section>
+    </aside>
+
+    <main class="app-shell__workspace">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.app-shell {
+  display: grid;
+  gap: 1.5rem;
+  min-height: 100vh;
+  align-items: start;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.app-shell__rail,
+.app-shell__workspace {
+  min-width: 0;
 }
 
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+.app-shell__rail {
+  display: grid;
+  gap: 1.25rem;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.brand-panel,
+.checkpoint {
+  padding: 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(251, 240, 224, 0.9)),
+    var(--surface-strong);
+  box-shadow: var(--shadow-soft);
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.brand-panel__eyebrow,
+.checkpoint__label {
+  margin-bottom: 0.65rem;
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.brand-panel h1 {
+  font-family: var(--font-display);
+  max-width: 7ch;
+  font-size: clamp(2.35rem, 5vw, 3.9rem);
+  line-height: 0.92;
+  overflow-wrap: anywhere;
 }
 
-nav a:first-of-type {
-  border: 0;
+.brand-panel__copy,
+.checkpoint p {
+  margin-top: 1rem;
+  max-width: 32rem;
+  color: var(--ink-muted);
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
+.nav-stack {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nav-stack__item {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(90, 56, 37, 0.14);
+  border-radius: 1.2rem;
+  background: rgba(255, 250, 243, 0.72);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-stack__item strong {
+  font-size: 1rem;
+}
+
+.nav-stack__item span {
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.nav-stack :deep(.router-link-active) {
+  border-color: rgba(156, 63, 29, 0.35);
+  background: linear-gradient(145deg, rgba(227, 122, 81, 0.18), rgba(255, 246, 235, 0.95));
+  transform: translateY(-1px);
+}
+
+code {
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.45rem;
+  background: rgba(90, 56, 37, 0.08);
+  font-size: 0.95em;
+}
+
+@media (min-width: 980px) {
+  .app-shell {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
   }
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .app-shell__rail {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
   }
 }
 </style>
