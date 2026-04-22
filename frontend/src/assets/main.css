@@ -143,6 +143,12 @@ button {
   color: var(--ink-muted);
 }
 
+.support-copy--compact {
+  max-width: 34rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
 .helper-copy {
   color: var(--ink-muted);
 }

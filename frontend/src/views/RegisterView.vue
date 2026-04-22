@@ -112,9 +112,8 @@ async function handleSubmit() {
       </div>
     </form>
 
-    <div class="inline-note">
-      Password reset, profiles, and roles stay out of scope so this assignment can stay focused on
-      the required flow.
-    </div>
+    <p class="support-copy support-copy--compact">
+      This demo stays focused on sign-up, login, publishing, and live updates.
+    </p>
   </section>
 </template>

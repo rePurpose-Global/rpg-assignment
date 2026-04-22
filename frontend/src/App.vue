@@ -65,8 +65,7 @@ async function handleSignOut() {
         <p class="brand-panel__eyebrow">RPG Assignment</p>
         <h1>Realtime publishing for a small team.</h1>
         <p class="brand-panel__copy">
-          The starter template is gone. This shell now reflects the actual product surface so the
-          next slices can focus on behavior, data flow, and polish instead of layout churn.
+          Publish quick updates, follow the live feed, and keep the team aligned as new posts land.
         </p>
       </div>
 
@@ -81,15 +80,6 @@ async function handleSignOut() {
           <span>{{ item.caption }}</span>
         </RouterLink>
       </nav>
-
-      <section class="checkpoint">
-        <p class="checkpoint__label">Foundation</p>
-        <h2>Application shell is in place</h2>
-        <p>
-          Local dev now targets <code>127.0.0.1:5173</code>, and the frontend routes align to the
-          assignment: login, registration, and the posts workspace.
-        </p>
-      </section>
 
       <section class="checkpoint">
         <p class="checkpoint__label">Session</p>
@@ -147,6 +137,11 @@ async function handleSignOut() {
   box-shadow: var(--shadow-soft);
 }
 
+.brand-panel {
+  display: grid;
+  gap: 0.85rem;
+}
+
 .brand-panel__eyebrow,
 .checkpoint__label {
   margin-bottom: 0.65rem;
@@ -159,10 +154,12 @@ async function handleSignOut() {
 
 .brand-panel h1 {
   font-family: var(--font-display);
-  max-width: 7ch;
-  font-size: clamp(2.35rem, 5vw, 3.9rem);
-  line-height: 0.92;
-  overflow-wrap: anywhere;
+  max-width: none;
+  font-size: clamp(1.8rem, 3.2vw, 2.75rem);
+  line-height: 1.02;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-wrap: balance;
 }
 
 .brand-panel__copy,
@@ -170,6 +167,10 @@ async function handleSignOut() {
   margin-top: 1rem;
   max-width: 32rem;
   color: var(--ink-muted);
+}
+
+.brand-panel__copy {
+  margin-top: 0;
 }
 
 .nav-stack {
