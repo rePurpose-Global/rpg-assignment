@@ -1,11 +1,50 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { authState, signOut } from '../lib/auth'
+
+const router = useRouter()
+
+const viewer = computed(() => authState.viewer)
+const joinedOn = computed(() => {
+  if (!viewer.value) {
+    return 'Unknown'
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+  }).format(new Date(viewer.value.createdAt))
+})
+
+async function handleSignOut() {
+  await signOut()
+  await router.push('/login')
+}
+</script>
+
 <template>
   <section class="page-card">
-    <p class="eyebrow">Workspace preview</p>
-    <h2 class="page-title">Plain-text posts will live here.</h2>
+    <p class="eyebrow">Protected route</p>
+    <h2 class="page-title">Your authenticated workspace.</h2>
     <p class="page-copy">
-      This route is already shaped around the assignment outcome: a simple composer, a recent feed,
-      and space for live notifications.
+      The route guard, token persistence, and `me` query are all active now. Post creation is the
+      next layer on top of this authenticated shell.
     </p>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span>Email</span>
+        <strong>{{ viewer?.email ?? 'Unavailable' }}</strong>
+      </div>
+      <div class="meta-item">
+        <span>Account created</span>
+        <strong>{{ joinedOn }}</strong>
+      </div>
+      <div class="meta-item">
+        <span>Session status</span>
+        <strong>{{ authState.status }}</strong>
+      </div>
+    </div>
 
     <div class="split-panel">
       <div class="mini-card">
@@ -15,7 +54,7 @@
             <span>Write a post</span>
             <textarea
               disabled
-              placeholder="Share a plain-text update with everyone on the platform..."
+              placeholder="Publishing is the next feature slice after authentication."
             />
           </label>
 
@@ -26,16 +65,14 @@
       </div>
 
       <div class="mini-card">
-        <h3>Feed and notifications roadmap</h3>
+        <h3>Auth checkpoint</h3>
         <p>
-          The next slices will transform this panel from static scaffolding into a live
-          authenticated experience.
+          You are inside the protected area now, which means registration, login, token restore,
+          and route protection are wired end to end.
         </p>
-        <ul>
-          <li>Auth gating and current-user awareness.</li>
-          <li>Persistent posts rendered newest-first.</li>
-          <li>In-app notifications without a reload.</li>
-        </ul>
+        <div class="button-row">
+          <button class="secondary-button" type="button" @click="handleSignOut">Sign out</button>
+        </div>
       </div>
     </div>
   </section>

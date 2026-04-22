@@ -1,5 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import { useRouter } from 'vue-router'
+import { authState, signOut } from './lib/auth'
+
+const router = useRouter()
 
 const navItems = [
   {
@@ -18,6 +23,39 @@ const navItems = [
     caption: 'Protected workspace for composing and reading posts.',
   },
 ]
+
+const isAuthenticated = computed(() => authState.status === 'authenticated')
+const isCheckingAuth = computed(() => authState.status === 'checking')
+const viewerEmail = computed(() => authState.viewer?.email ?? 'Guest')
+
+const sessionTitle = computed(() => {
+  if (isCheckingAuth.value) {
+    return 'Checking your session'
+  }
+
+  if (isAuthenticated.value) {
+    return 'Signed in'
+  }
+
+  return 'Ready for sign-in'
+})
+
+const sessionCopy = computed(() => {
+  if (isCheckingAuth.value) {
+    return 'The app is validating any saved token before routing you into the protected workspace.'
+  }
+
+  if (isAuthenticated.value) {
+    return 'Your token is loaded and the posts workspace is now available.'
+  }
+
+  return 'Create an account or log in to move from the public shell into the authenticated writing flow.'
+})
+
+async function handleSignOut() {
+  await signOut()
+  await router.push('/login')
+}
 </script>
 
 <template>
@@ -51,6 +89,26 @@ const navItems = [
           Local dev now targets <code>127.0.0.1:5173</code>, and the frontend routes align to the
           assignment: login, registration, and the posts workspace.
         </p>
+      </section>
+
+      <section class="checkpoint">
+        <p class="checkpoint__label">Session</p>
+        <h2>{{ sessionTitle }}</h2>
+        <p>{{ sessionCopy }}</p>
+
+        <p v-if="isAuthenticated" class="session-email">{{ viewerEmail }}</p>
+
+        <div v-if="!isCheckingAuth" class="button-row session-actions">
+          <RouterLink v-if="!isAuthenticated" class="secondary-button" to="/login">
+            Open login
+          </RouterLink>
+          <RouterLink v-if="!isAuthenticated" class="secondary-button" to="/register">
+            Create account
+          </RouterLink>
+          <button v-if="isAuthenticated" class="secondary-button" type="button" @click="handleSignOut">
+            Sign out
+          </button>
+        </div>
       </section>
     </aside>
 
@@ -150,6 +208,20 @@ code {
   border-radius: 0.45rem;
   background: rgba(90, 56, 37, 0.08);
   font-size: 0.95em;
+}
+
+.session-email {
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(156, 63, 29, 0.18);
+  border-radius: 0.95rem;
+  background: rgba(201, 107, 71, 0.1);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.session-actions {
+  margin-top: 1rem;
 }
 
 @media (min-width: 980px) {

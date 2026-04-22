@@ -1,20 +1,27 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { GraphQLModule } from '@nestjs/graphql';
 import { join } from 'path';
-import { HelloWorldResolver } from './hello-world/hello-world.resolver';
-import { HelloWorldService } from './hello-world/hello-world.service';
+import { AuthModule } from './auth/auth.module';
+import { HealthController } from './health.controller';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
+    }),
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
+      sortSchema: true,
+      context: ({ req }) => ({ req }),
     }),
+    PrismaModule,
+    AuthModule,
   ],
-  controllers: [AppController],
-  providers: [AppService, HelloWorldResolver, HelloWorldService],
+  controllers: [HealthController],
 })
 export class AppModule {}
