@@ -27,3 +27,17 @@ export const CREATE_POST_MUTATION = gql`
     }
   }
 `
+
+export const POST_PUBLISHED_SUBSCRIPTION = gql`
+  subscription PostPublished {
+    postPublished {
+      id
+      body
+      createdAt
+      author {
+        id
+        email
+      }
+    }
+  }
+`

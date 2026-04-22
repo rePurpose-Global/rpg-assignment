@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AppPubSub } from '../realtime/pubsub.provider';
 
 describe('PostsService', () => {
   const prisma = {
@@ -10,7 +11,12 @@ describe('PostsService', () => {
     },
   } as unknown as PrismaService;
 
-  const service = new PostsService(prisma);
+  const pubSub = {
+    publish: jest.fn(),
+    asyncIterableIterator: jest.fn(),
+  } as unknown as AppPubSub;
+
+  const service = new PostsService(prisma, pubSub);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -70,6 +76,9 @@ describe('PostsService', () => {
         },
       }),
     );
+    expect(pubSub.publish).toHaveBeenCalledWith('postPublished', {
+      postPublished: result,
+    });
     expect(result.body).toBe('Ready for review');
   });
 

@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { join } from 'path';
 import { AuthModule } from './auth/auth.module';
+import { createGraphQLContext } from './auth/graphql-context';
 import { HealthController } from './health.controller';
 import { PostsModule } from './posts/posts.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -18,7 +19,12 @@ import { PrismaModule } from './prisma/prisma.module';
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
-      context: ({ req }) => ({ req }),
+      subscriptions: {
+        'graphql-ws': {
+          path: '/graphql',
+        },
+      },
+      context: createGraphQLContext,
     }),
     PrismaModule,
     AuthModule,

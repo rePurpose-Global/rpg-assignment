@@ -1,9 +1,14 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { publicUserSelect } from '../auth/auth.select';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUB_SUB, type AppPubSub } from '../realtime/pubsub.provider';
 import { CreatePostInput } from './dto/create-post.input';
 import { PostModel } from './models/post.model';
+import {
+  POST_PUBLISHED_TRIGGER,
+  type PostPublishedEventPayload,
+} from './posts.events';
 
 export const MAX_POST_BODY_LENGTH = 2000;
 
@@ -15,7 +20,10 @@ const postWithAuthorInclude = {
 
 @Injectable()
 export class PostsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(PUB_SUB) private readonly pubSub: AppPubSub,
+  ) {}
 
   async listPosts(): Promise<PostModel[]> {
     return this.prisma.post.findMany({
@@ -30,7 +38,7 @@ export class PostsService {
     const body = this.normalizeBody(input.body);
     this.assertValidBody(body);
 
-    return this.prisma.post.create({
+    const createdPost = await this.prisma.post.create({
       data: {
         body,
         author: {
@@ -41,6 +49,18 @@ export class PostsService {
       },
       include: postWithAuthorInclude,
     });
+
+    await this.pubSub.publish(POST_PUBLISHED_TRIGGER, {
+      postPublished: createdPost,
+    });
+
+    return createdPost;
+  }
+
+  subscribeToPublishedPosts() {
+    return this.pubSub.asyncIterableIterator<PostPublishedEventPayload>(
+      POST_PUBLISHED_TRIGGER,
+    );
   }
 
   private normalizeBody(body: string): string {

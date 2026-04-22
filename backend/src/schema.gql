@@ -44,6 +44,10 @@ input RegisterInput {
   password: String!
 }
 
+type Subscription {
+  postPublished: PostModel!
+}
+
 type UserModel {
   createdAt: DateTime!
   email: String!

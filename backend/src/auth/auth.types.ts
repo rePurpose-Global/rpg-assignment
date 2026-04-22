@@ -16,4 +16,5 @@ export interface RequestWithUser extends Request {
 
 export interface GraphQLContext {
   req: RequestWithUser;
+  connectionParams?: Readonly<Record<string, unknown>>;
 }

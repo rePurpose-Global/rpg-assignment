@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { CREATE_POST_MUTATION, POSTS_QUERY } from '../graphql/posts'
+import {
+  CREATE_POST_MUTATION,
+  POST_PUBLISHED_SUBSCRIPTION,
+  POSTS_QUERY,
+} from '../graphql/posts'
 import { authState, signOut } from '../lib/auth'
 import { apolloClient } from '../lib/apollo'
 import type { BlogPost } from '../types/posts'
@@ -27,6 +31,8 @@ const isLoadingPosts = ref(true)
 const isSubmitting = ref(false)
 const loadError = ref('')
 const submitError = ref('')
+const liveNotice = ref('')
+const liveError = ref('')
 
 const trimmedComposerBody = computed(() => composerBody.value.trim())
 const characterCount = computed(() => composerBody.value.length)
@@ -35,11 +41,46 @@ const canSubmit = computed(
   () => !isSubmitting.value && !isOverLimit.value && trimmedComposerBody.value.length > 0,
 )
 
+let liveNoticeTimer: number | null = null
+let postPublishedSubscription: { unsubscribe: () => void } | null = null
+
 function formatPostDate(value: string) {
   return new Intl.DateTimeFormat('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(value))
+}
+
+function sanitizeErrorMessage(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) {
+    return fallback
+  }
+
+  return error.message.replace(/^CombinedGraphQLErrors:\s*/, '').replace(/^CombinedProtocolErrors:\s*/, '')
+}
+
+function mergePostIntoFeed(post: BlogPost) {
+  posts.value = [post, ...posts.value.filter((entry) => entry.id !== post.id)].sort(
+    (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  )
+}
+
+function clearLiveNoticeTimer() {
+  if (liveNoticeTimer === null) {
+    return
+  }
+
+  window.clearTimeout(liveNoticeTimer)
+  liveNoticeTimer = null
+}
+
+function showLiveNotice(message: string) {
+  clearLiveNoticeTimer()
+  liveNotice.value = message
+  liveNoticeTimer = window.setTimeout(() => {
+    liveNotice.value = ''
+    liveNoticeTimer = null
+  }, 5000)
 }
 
 async function loadPosts() {
@@ -54,11 +95,49 @@ async function loadPosts() {
 
     posts.value = data?.posts ?? []
   } catch (error) {
-    loadError.value =
-      error instanceof Error ? error.message.replace(/^CombinedGraphQLErrors:\s*/, '') : 'Unable to load posts.'
+    loadError.value = sanitizeErrorMessage(error, 'Unable to load posts.')
   } finally {
     isLoadingPosts.value = false
   }
+}
+
+function startRealtimeUpdates() {
+  liveError.value = ''
+
+  if (postPublishedSubscription) {
+    return
+  }
+
+  postPublishedSubscription = apolloClient
+    .subscribe<{ postPublished: BlogPost }>({
+      query: POST_PUBLISHED_SUBSCRIPTION,
+    })
+    .subscribe({
+      next: ({ data }) => {
+        const publishedPost = data?.postPublished
+
+        if (!publishedPost || publishedPost.author.id === viewer.value?.id) {
+          return
+        }
+
+        mergePostIntoFeed(publishedPost)
+        showLiveNotice(`${publishedPost.author.email} published a new post.`)
+      },
+      error: (error) => {
+        liveError.value = sanitizeErrorMessage(
+          error,
+          'Live updates are temporarily unavailable. Refresh the page to reconnect.',
+        )
+      },
+    })
+}
+
+function stopRealtimeUpdates() {
+  postPublishedSubscription?.unsubscribe()
+  postPublishedSubscription = null
+  clearLiveNoticeTimer()
+  liveNotice.value = ''
+  liveError.value = ''
 }
 
 async function handleSubmit() {
@@ -90,23 +169,32 @@ async function handleSubmit() {
       throw new Error('The server did not return the new post.')
     }
 
-    posts.value = [data.createPost, ...posts.value]
+    mergePostIntoFeed(data.createPost)
     composerBody.value = ''
   } catch (error) {
-    submitError.value =
-      error instanceof Error ? error.message.replace(/^CombinedGraphQLErrors:\s*/, '') : 'Unable to publish the post.'
+    submitError.value = sanitizeErrorMessage(error, 'Unable to publish the post.')
   } finally {
     isSubmitting.value = false
   }
 }
 
 async function handleSignOut() {
+  stopRealtimeUpdates()
   await signOut()
   await router.push('/login')
 }
 
+async function initializeWorkspace() {
+  await loadPosts()
+  startRealtimeUpdates()
+}
+
 onMounted(() => {
-  void loadPosts()
+  void initializeWorkspace()
+})
+
+onBeforeUnmount(() => {
+  stopRealtimeUpdates()
 })
 </script>
 
@@ -115,7 +203,8 @@ onMounted(() => {
     <p class="eyebrow">Posts</p>
     <h2 class="page-title">Share a plain-text update with the team.</h2>
     <p class="page-copy">
-      The authenticated workspace is now live with real post creation and a newest-first feed.
+      The authenticated workspace now publishes in real time, so teammate activity lands in the
+      feed without a page refresh.
     </p>
 
     <div class="meta-grid">
@@ -131,6 +220,11 @@ onMounted(() => {
         <span>Visible posts</span>
         <strong>{{ posts.length }}</strong>
       </div>
+    </div>
+
+    <div v-if="liveNotice || liveError" class="notice-stack">
+      <p v-if="liveNotice" class="inline-note">{{ liveNotice }}</p>
+      <p v-if="liveError" class="error-banner">{{ liveError }}</p>
     </div>
 
     <div class="split-panel">
@@ -164,8 +258,8 @@ onMounted(() => {
       <div class="mini-card">
         <h3>Recent feed</h3>
         <p>
-          Every authenticated user sees the same feed. The realtime notification layer will build on
-          top of this list next.
+          Every authenticated user sees the same shared feed, and new teammate posts appear here
+          automatically while you stay on the page.
         </p>
 
         <p v-if="isLoadingPosts" class="support-copy">Loading posts...</p>
