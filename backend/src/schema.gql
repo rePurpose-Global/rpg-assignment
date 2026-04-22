@@ -2,10 +2,54 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type HelloWorldModel {
-  value: String!
+type AuthPayloadModel {
+  token: String!
+  user: UserModel!
+}
+
+input CreatePostInput {
+  body: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  createPost(input: CreatePostInput!): PostModel!
+  login(input: LoginInput!): AuthPayloadModel!
+  register(input: RegisterInput!): AuthPayloadModel!
+}
+
+type PostModel {
+  author: UserModel!
+  body: String!
+  createdAt: DateTime!
+  id: ID!
 }
 
 type Query {
-  sayHello: HelloWorldModel!
+  me: UserModel!
+  posts: [PostModel!]!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+}
+
+type Subscription {
+  postPublished: PostModel!
+}
+
+type UserModel {
+  createdAt: DateTime!
+  email: String!
+  id: ID!
 }
