@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { CREATE_POST_MUTATION, POSTS_QUERY } from '../graphql/posts'
 import { authState, signOut } from '../lib/auth'
+import { apolloClient } from '../lib/apollo'
+import type { BlogPost } from '../types/posts'
 
 const router = useRouter()
+
+const MAX_POST_LENGTH = 2000
 
 const viewer = computed(() => authState.viewer)
 const joinedOn = computed(() => {
@@ -16,24 +21,106 @@ const joinedOn = computed(() => {
   }).format(new Date(viewer.value.createdAt))
 })
 
+const posts = ref<BlogPost[]>([])
+const composerBody = ref('')
+const isLoadingPosts = ref(true)
+const isSubmitting = ref(false)
+const loadError = ref('')
+const submitError = ref('')
+
+const trimmedComposerBody = computed(() => composerBody.value.trim())
+const characterCount = computed(() => composerBody.value.length)
+const isOverLimit = computed(() => characterCount.value > MAX_POST_LENGTH)
+const canSubmit = computed(
+  () => !isSubmitting.value && !isOverLimit.value && trimmedComposerBody.value.length > 0,
+)
+
+function formatPostDate(value: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
+}
+
+async function loadPosts() {
+  isLoadingPosts.value = true
+  loadError.value = ''
+
+  try {
+    const { data } = await apolloClient.query<{ posts: BlogPost[] }>({
+      query: POSTS_QUERY,
+      fetchPolicy: 'network-only',
+    })
+
+    posts.value = data?.posts ?? []
+  } catch (error) {
+    loadError.value =
+      error instanceof Error ? error.message.replace(/^CombinedGraphQLErrors:\s*/, '') : 'Unable to load posts.'
+  } finally {
+    isLoadingPosts.value = false
+  }
+}
+
+async function handleSubmit() {
+  submitError.value = ''
+
+  if (!trimmedComposerBody.value) {
+    submitError.value = 'Post body cannot be empty.'
+    return
+  }
+
+  if (isOverLimit.value) {
+    submitError.value = `Post body must be ${MAX_POST_LENGTH} characters or fewer.`
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    const { data } = await apolloClient.mutate<{ createPost: BlogPost }>({
+      mutation: CREATE_POST_MUTATION,
+      variables: {
+        input: {
+          body: composerBody.value,
+        },
+      },
+    })
+
+    if (!data?.createPost) {
+      throw new Error('The server did not return the new post.')
+    }
+
+    posts.value = [data.createPost, ...posts.value]
+    composerBody.value = ''
+  } catch (error) {
+    submitError.value =
+      error instanceof Error ? error.message.replace(/^CombinedGraphQLErrors:\s*/, '') : 'Unable to publish the post.'
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
 async function handleSignOut() {
   await signOut()
   await router.push('/login')
 }
+
+onMounted(() => {
+  void loadPosts()
+})
 </script>
 
 <template>
   <section class="page-card">
-    <p class="eyebrow">Protected route</p>
-    <h2 class="page-title">Your authenticated workspace.</h2>
+    <p class="eyebrow">Posts</p>
+    <h2 class="page-title">Share a plain-text update with the team.</h2>
     <p class="page-copy">
-      The route guard, token persistence, and `me` query are all active now. Post creation is the
-      next layer on top of this authenticated shell.
+      The authenticated workspace is now live with real post creation and a newest-first feed.
     </p>
 
     <div class="meta-grid">
       <div class="meta-item">
-        <span>Email</span>
+        <span>Signed in as</span>
         <strong>{{ viewer?.email ?? 'Unavailable' }}</strong>
       </div>
       <div class="meta-item">
@@ -41,37 +128,59 @@ async function handleSignOut() {
         <strong>{{ joinedOn }}</strong>
       </div>
       <div class="meta-item">
-        <span>Session status</span>
-        <strong>{{ authState.status }}</strong>
+        <span>Visible posts</span>
+        <strong>{{ posts.length }}</strong>
       </div>
     </div>
 
     <div class="split-panel">
       <div class="mini-card">
-        <h3>Composer shell</h3>
-        <form class="stacked-form" @submit.prevent>
+        <h3>Compose a post</h3>
+        <form class="stacked-form" @submit.prevent="handleSubmit">
           <label class="field">
             <span>Write a post</span>
             <textarea
-              disabled
-              placeholder="Publishing is the next feature slice after authentication."
+              v-model="composerBody"
+              placeholder="Share a plain-text update with everyone on the platform..."
             />
           </label>
 
+          <div class="composer-meta">
+            <span class="helper-copy">Plain text only for this assignment.</span>
+            <span :class="{ 'error-banner': isOverLimit }">{{ characterCount }}/{{ MAX_POST_LENGTH }}</span>
+          </div>
+
+          <p v-if="submitError" class="error-banner">{{ submitError }}</p>
+
           <div class="button-row">
-            <button class="primary-button" type="submit" disabled>Publishing comes next</button>
+            <button class="primary-button" type="submit" :disabled="!canSubmit">
+              {{ isSubmitting ? 'Publishing...' : 'Publish post' }}
+            </button>
+            <button class="secondary-button" type="button" @click="handleSignOut">Sign out</button>
           </div>
         </form>
       </div>
 
       <div class="mini-card">
-        <h3>Auth checkpoint</h3>
+        <h3>Recent feed</h3>
         <p>
-          You are inside the protected area now, which means registration, login, token restore,
-          and route protection are wired end to end.
+          Every authenticated user sees the same feed. The realtime notification layer will build on
+          top of this list next.
         </p>
-        <div class="button-row">
-          <button class="secondary-button" type="button" @click="handleSignOut">Sign out</button>
+
+        <p v-if="isLoadingPosts" class="support-copy">Loading posts...</p>
+        <p v-else-if="loadError" class="error-banner">{{ loadError }}</p>
+        <p v-else-if="posts.length === 0" class="support-copy">
+          No posts yet. Publish the first update to seed the feed.
+        </p>
+        <div v-else class="feed-list">
+          <article v-for="post in posts" :key="post.id" class="feed-item">
+            <div class="feed-item__header">
+              <span class="feed-item__author">{{ post.author.email }}</span>
+              <span class="feed-item__date">{{ formatPostDate(post.createdAt) }}</span>
+            </div>
+            <p class="feed-item__body">{{ post.body }}</p>
+          </article>
         </div>
       </div>
     </div>

@@ -7,6 +7,6 @@ import { AuthService } from './auth.service';
 @Module({
   imports: [JwtModule.register({})],
   providers: [AuthResolver, AuthService, AuthGuard],
-  exports: [AuthService, AuthGuard],
+  exports: [AuthService, AuthGuard, JwtModule],
 })
 export class AuthModule {}

@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Prisma, type User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { publicUserSelect, type PublicUser } from './auth.select';
 import { LoginInput } from './dto/login.input';
 import { RegisterInput } from './dto/register.input';
 import { AuthPayloadModel } from './models/auth-payload.model';
@@ -17,16 +18,6 @@ import type { JwtPayload } from './auth.types';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const publicUserSelect = {
-  id: true,
-  email: true,
-  createdAt: true,
-} satisfies Prisma.UserSelect;
-
-type PublicUser = Prisma.UserGetPayload<{
-  select: typeof publicUserSelect;
-}>;
 
 @Injectable()
 export class AuthService {
